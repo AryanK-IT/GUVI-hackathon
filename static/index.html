@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>AI Voice Detector</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <style>
+      :root {
+        --bg: #050816;
+        --bg-elevated: #0f172a;
+        --accent: #4f46e5;
+        --accent-soft: rgba(79, 70, 229, 0.15);
+        --accent-strong: rgba(129, 140, 248, 0.4);
+        --text: #e5e7eb;
+        --muted: #9ca3af;
+        --danger: #f97373;
+        --success: #34d399;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+          sans-serif;
+        background: radial-gradient(circle at top, #1d283a 0, #020617 55%);
+        color: var(--text);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+      }
+
+      .app-shell {
+        width: 100%;
+        max-width: 980px;
+        background: linear-gradient(
+              135deg,
+              rgba(148, 163, 184, 0.12),
+              transparent
+            )
+            border-box,
+          radial-gradient(circle at top left, #4f46e5 0, transparent 55%) border-box,
+          radial-gradient(circle at bottom right, #22c55e 0, transparent 55%)
+            border-box,
+          #020617;
+        border-radius: 24px;
+        border: 1px solid rgba(148, 163, 184, 0.25);
+        padding: 28px 28px 22px;
+        box-shadow: 0 40px 80px rgba(15, 23, 42, 0.8);
+        backdrop-filter: blur(18px);
+      }
+
+      .header {
+        display: flex;
+        justify-content: space-between;
+        gap: 16px;
+        align-items: center;
+        margin-bottom: 24px;
+      }
+
+      .title-group h1 {
+        margin: 0;
+        font-size: 24px;
+        letter-spacing: 0.03em;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .pill {
+        font-size: 11px;
+        padding: 3px 9px;
+        border-radius: 999px;
+        background: rgba(22, 163, 74, 0.16);
+        color: #bbf7d0;
+        border: 1px solid rgba(34, 197, 94, 0.35);
+      }
+
+      .title-group p {
+        margin: 4px 0 0;
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .tag-group {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+      }
+
+      .tag {
+        font-size: 11px;
+        padding: 4px 10px;
+        border-radius: 999px;
+        border: 1px solid rgba(148, 163, 184, 0.4);
+        color: var(--muted);
+        background: rgba(15, 23, 42, 0.8);
+      }
+
+      .layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+        gap: 20px;
+      }
+
+      @media (max-width: 800px) {
+        .layout {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .app-shell {
+          padding: 22px 18px 18px;
+        }
+      }
+
+      .card {
+        background: radial-gradient(circle at top left, #020617 0, #020617 40%);
+        border-radius: 18px;
+        padding: 18px 18px 16px;
+        border: 1px solid rgba(30, 64, 175, 0.6);
+        position: relative;
+        overflow: hidden;
+      }
+
+      .card::before {
+        content: "";
+        position: absolute;
+        inset: -40%;
+        background:
+          radial-gradient(circle at 10% 20%, rgba(59, 130, 246, 0.17), transparent),
+          radial-gradient(circle at 80% 90%, rgba(16, 185, 129, 0.2), transparent);
+        opacity: 0.65;
+        pointer-events: none;
+      }
+
+      .card-inner {
+        position: relative;
+        z-index: 1;
+      }
+
+      .section-title {
+        font-size: 14px;
+        text-transform: uppercase;
+        letter-spacing: 0.16em;
+        color: var(--muted);
+        margin-bottom: 12px;
+      }
+
+      .input-row {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-bottom: 8px;
+      }
+
+      .file-drop {
+        flex: 1;
+        min-width: 220px;
+        border-radius: 14px;
+        border: 1px dashed rgba(148, 163, 184, 0.7);
+        padding: 12px 12px 10px;
+        background: radial-gradient(circle at top, #020617 0, #020617 55%);
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        cursor: pointer;
+        transition: border-color 0.2s ease, background 0.2s ease, transform 0.15s;
+      }
+
+      .file-drop:hover {
+        border-color: rgba(129, 140, 248, 0.9);
+        background: radial-gradient(circle at top, #020617 0, #020617 40%);
+        transform: translateY(-1px);
+      }
+
+      .file-icon {
+        width: 32px;
+        height: 32px;
+        border-radius: 10px;
+        background: radial-gradient(circle at 30% 20%, #4f46e5, #0f172a);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 18px;
+      }
+
+      .file-text-main {
+        font-size: 13px;
+        font-weight: 500;
+      }
+
+      .file-text-sub {
+        font-size: 11px;
+        color: var(--muted);
+      }
+
+      .hidden-input {
+        display: none;
+      }
+
+      .lang-select {
+        min-width: 130px;
+        border-radius: 12px;
+        border: 1px solid rgba(55, 65, 81, 0.9);
+        background: rgba(15, 23, 42, 0.95);
+        color: var(--text);
+        padding: 8px 10px;
+        font-size: 13px;
+        outline: none;
+      }
+
+      .lang-select:focus {
+        border-color: var(--accent);
+        box-shadow: 0 0 0 1px rgba(79, 70, 229, 0.7);
+      }
+
+      .controls-row {
+        display: flex;
+        gap: 10px;
+        margin-top: 10px;
+        flex-wrap: wrap;
+      }
+
+      .btn {
+        border: none;
+        border-radius: 999px;
+        padding: 8px 14px;
+        font-size: 13px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        background: var(--accent);
+        color: white;
+        box-shadow: 0 10px 30px rgba(79, 70, 229, 0.5);
+        transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.2s;
+        white-space: nowrap;
+      }
+
+      .btn:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 14px 35px rgba(79, 70, 229, 0.65);
+        background: #6366f1;
+      }
+
+      .btn-secondary {
+        background: rgba(15, 23, 42, 0.9);
+        color: var(--muted);
+        border: 1px solid rgba(55, 65, 81, 0.9);
+        box-shadow: none;
+      }
+
+      .btn-secondary:hover {
+        background: rgba(15, 23, 42, 1);
+        border-color: rgba(99, 102, 241, 0.9);
+        box-shadow: 0 10px 30px rgba(15, 23, 42, 0.9);
+      }
+
+      .btn:disabled {
+        opacity: 0.6;
+        cursor: default;
+        transform: none;
+        box-shadow: none;
+      }
+
+      .status-line {
+        margin-top: 10px;
+        font-size: 12px;
+        color: var(--muted);
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 999px;
+        background: var(--accent);
+        box-shadow: 0 0 0 4px var(--accent-soft);
+      }
+
+      .dot.loading {
+        animation: pulse 1.4s ease-in-out infinite;
+      }
+
+      @keyframes pulse {
+        0%,
+        100% {
+          transform: scale(1);
+          box-shadow: 0 0 0 4px var(--accent-soft);
+        }
+        50% {
+          transform: scale(1.35);
+          box-shadow: 0 0 0 6px var(--accent-strong);
+        }
+      }
+
+      .result-card {
+        background: radial-gradient(circle at top, #020617 0, #020617 60%);
+        border-radius: 18px;
+        padding: 16px 16px 12px;
+        border: 1px solid rgba(148, 163, 184, 0.55);
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        min-height: 120px;
+      }
+
+      .badge-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .label-pill {
+        font-size: 12px;
+        padding: 5px 11px;
+        border-radius: 999px;
+        background: rgba(15, 23, 42, 0.9);
+        border: 1px solid rgba(148, 163, 184, 0.7);
+        text-transform: uppercase;
+        letter-spacing: 0.12em;
+        color: var(--muted);
+      }
+
+      .score-chip {
+        font-size: 12px;
+        padding: 5px 10px;
+        border-radius: 999px;
+        background: rgba(15, 23, 42, 0.9);
+        border: 1px solid rgba(56, 189, 248, 0.6);
+        color: #7dd3fc;
+      }
+
+      .classification {
+        font-size: 20px;
+        font-weight: 600;
+      }
+
+      .classification.ai {
+        color: var(--danger);
+      }
+
+      .classification.human {
+        color: var(--success);
+      }
+
+      .language-pill {
+        font-size: 11px;
+        color: var(--muted);
+      }
+
+      .explanation {
+        font-size: 13px;
+        color: var(--muted);
+      }
+
+      .error-text {
+        font-size: 12px;
+        color: var(--danger);
+      }
+
+      .footer {
+        margin-top: 18px;
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+        font-size: 11px;
+        color: var(--muted);
+        border-top: 1px dashed rgba(75, 85, 99, 0.7);
+        padding-top: 9px;
+      }
+
+      .footer span strong {
+        color: #e5e7eb;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app-shell">
+      <div class="header">
+        <div class="title-group">
+          <h1>
+            AI Voice Detector
+            <span class="pill">Hackathon Ready</span>
+          </h1>
+          <p>Drop an MP3/WAV clip and instantly see if it's AI‑generated.</p>
+        </div>
+        <div class="tag-group">
+          <span class="tag">FastAPI · Python</span>
+          <span class="tag">Real‑time analysis</span>
+        </div>
+      </div>
+
+      <div class="layout">
+        <div class="card">
+          <div class="card-inner">
+            <div class="section-title">1 · Input</div>
+
+            <div class="input-row">
+              <label class="file-drop" id="fileDrop">
+                <div class="file-icon">🎧</div>
+                <div>
+                  <div class="file-text-main" id="fileLabel">
+                    Click to choose audio
+                  </div>
+                  <div class="file-text-sub">
+                    MP3 or WAV • &lt; 30s recommended
+                  </div>
+                </div>
+                <input
+                  id="fileInput"
+                  class="hidden-input"
+                  type="file"
+                  accept="audio/*"
+                />
+              </label>
+
+              <select id="languageSelect" class="lang-select">
+                <option value="">Language (auto / unknown)</option>
+                <option value="english">English</option>
+                <option value="tamil">Tamil</option>
+                <option value="hindi">Hindi</option>
+                <option value="telugu">Telugu</option>
+                <option value="malayalam">Malayalam</option>
+              </select>
+            </div>
+
+            <div class="controls-row">
+              <button class="btn-secondary btn" id="recordBtn">
+                ⏺ Record sample
+              </button>
+              <button class="btn" id="analyzeBtn">
+                ⚡ Analyze voice
+              </button>
+            </div>
+
+            <div class="status-line" id="statusLine">
+              <span class="dot" id="statusDot"></span>
+              <span id="statusText">Ready. Select a file or record audio.</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="result-card">
+          <div class="badge-row">
+            <span class="label-pill">2 · Result</span>
+            <span class="score-chip" id="scoreChip">Confidence: —</span>
+          </div>
+          <div class="classification" id="classificationText">
+            Waiting for audio…
+          </div>
+          <div class="language-pill" id="languageText"></div>
+          <div class="explanation" id="explanationText">
+            You’ll see a detailed explanation of why the model thinks the
+            sample is AI‑generated or human, with reference to the audio
+            characteristics it observed.
+          </div>
+          <div class="error-text" id="errorText"></div>
+        </div>
+      </div>
+
+      <div class="footer">
+        <span>
+          <strong>Tip:</strong> shorter, clean clips give the best results.
+        </span>
+        <span> Built for hackathon‑style API testing. </span>
+      </div>
+    </div>
+
+    <script>
+      const fileInput = document.getElementById("fileInput");
+      const fileDrop = document.getElementById("fileDrop");
+      const fileLabel = document.getElementById("fileLabel");
+      const analyzeBtn = document.getElementById("analyzeBtn");
+      const recordBtn = document.getElementById("recordBtn");
+      const languageSelect = document.getElementById("languageSelect");
+      const statusLine = document.getElementById("statusLine");
+      const statusDot = document.getElementById("statusDot");
+      const statusText = document.getElementById("statusText");
+      const classificationText = document.getElementById("classificationText");
+      const languageText = document.getElementById("languageText");
+      const explanationText = document.getElementById("explanationText");
+      const errorText = document.getElementById("errorText");
+      const scoreChip = document.getElementById("scoreChip");
+
+      let currentFile = null;
+      let recordedChunks = [];
+      let mediaRecorder = null;
+      let isRecording = false;
+
+      function setStatus(text, loading = false) {
+        statusText.textContent = text;
+        if (loading) {
+          statusDot.classList.add("loading");
+        } else {
+          statusDot.classList.remove("loading");
+        }
+      }
+
+      function setError(text) {
+        errorText.textContent = text || "";
+      }
+
+      fileDrop.addEventListener("click", () => fileInput.click());
+
+      fileInput.addEventListener("change", (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        currentFile = file;
+        fileLabel.textContent = file.name;
+        setStatus("Audio file selected. Click Analyze to run detection.");
+        setError("");
+      });
+
+      async function fileToBase64(file) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => {
+            const result = reader.result;
+            const base64 = result.split(",")[1];
+            resolve(base64);
+          };
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
+        });
+      }
+
+      async function analyze() {
+        setError("");
+        if (!currentFile) {
+          setError("Please choose an audio file or record a sample first.");
+          return;
+        }
+
+        analyzeBtn.disabled = true;
+        recordBtn.disabled = true;
+        setStatus("Uploading and analyzing audio…", true);
+
+        try {
+          const audioBase64 = await fileToBase64(currentFile);
+          const language = languageSelect.value || null;
+
+          const body = {
+            audio_base64: audioBase64,
+            language: language,
+          };
+
+          const res = await fetch("/detect-voice", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify(body),
+          });
+
+          const payload = await res.json();
+
+          if (!res.ok) {
+            const detail =
+              (payload && payload.detail) ||
+              "The server reported an error while processing the audio.";
+            throw new Error(detail);
+          }
+
+          const { classification, confidence_score, detected_language, explanation } =
+            payload;
+
+          classificationText.textContent = classification;
+
+          classificationText.classList.remove("ai", "human");
+          if (classification === "AI-Generated") {
+            classificationText.classList.add("ai");
+          } else {
+            classificationText.classList.add("human");
+          }
+
+          const pct = Math.round(confidence_score * 100);
+          scoreChip.textContent = `Confidence: ${pct}%`;
+          languageText.textContent =
+            detected_language && detected_language !== "unknown"
+              ? `Detected language: ${detected_language}`
+              : "Language: unknown";
+          explanationText.textContent = explanation || "";
+
+          setStatus("Analysis complete. You can try another clip.");
+        } catch (err) {
+          console.error(err);
+          setError(err.message || "Something went wrong while calling the API.");
+          setStatus("Ready. Fix the issue and try again.");
+        } finally {
+          analyzeBtn.disabled = false;
+          recordBtn.disabled = false;
+          statusDot.classList.remove("loading");
+        }
+      }
+
+      analyzeBtn.addEventListener("click", analyze);
+
+      recordBtn.addEventListener("click", async () => {
+        try {
+          if (!isRecording) {
+            const stream = await navigator.mediaDevices.getUserMedia({
+              audio: true,
+            });
+            recordedChunks = [];
+            mediaRecorder = new MediaRecorder(stream);
+
+            mediaRecorder.ondataavailable = (e) => {
+              if (e.data.size > 0) {
+                recordedChunks.push(e.data);
+              }
+            };
+
+            mediaRecorder.onstop = async () => {
+              const blob = new Blob(recordedChunks, { type: "audio/webm" });
+              currentFile = new File([blob], "recording.webm", {
+                type: "audio/webm",
+              });
+              fileLabel.textContent = "Microphone recording";
+              setStatus(
+                "Recording captured. Click Analyze to run detection.",
+                false
+              );
+            };
+
+            mediaRecorder.start();
+            isRecording = true;
+            recordBtn.textContent = "⏹ Stop recording";
+            setStatus("Recording… speak into your microphone.", true);
+          } else {
+            mediaRecorder.stop();
+            mediaRecorder.stream.getTracks().forEach((t) => t.stop());
+            isRecording = false;
+            recordBtn.textContent = "⏺ Record sample";
+          }
+        } catch (err) {
+          console.error(err);
+          setError(
+            "Microphone access was blocked. Please allow access and try again."
+          );
+        }
+      });
+    </script>
+  </body>
+  </html>
+
