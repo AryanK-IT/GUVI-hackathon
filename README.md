@@ -46,18 +46,6 @@ uvicorn app.main:app --reload
 python test_api.py path/to/audio.mp3
 ```
 
-### Deployment
-
-This app is deployed on **Railway**:
-- **Live URL**: `https://ai-voice-detection-api-production-0af1.up.railway.app`
-- **Web UI**: `https://ai-voice-detection-api-production-0af1.up.railway.app/static/`
-- **API Docs**: `https://ai-voice-detection-api-production-0af1.up.railway.app/docs`
-
-The app uses a `Procfile` for Railway deployment, which automatically runs:
-```bash
-uvicorn app.main:app --host 0.0.0.0 --port $PORT
-```
-
 ### Model notes
 
 - The current model is a **real ML model** (scikit‑learn `LogisticRegression`) trained on synthetic data that encodes a clear rule:
